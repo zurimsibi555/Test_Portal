@@ -8,32 +8,35 @@ const ThemeContext = createContext({
   setTheme: () => {},
 });
 
+function applyThemeToDom(next) {
+  if (typeof document === 'undefined') return;
+  const root = document.documentElement;
+  if (next === 'dark') {
+    root.classList.add('dark');
+    root.setAttribute('data-theme', 'dark');
+  } else {
+    root.classList.remove('dark');
+    root.setAttribute('data-theme', 'light');
+  }
+}
+
 export function ThemeProvider({ children }) {
-  const [theme, setThemeState] = useState('light');
+  const [theme, setThemeState] = useState(() => {
+    if (typeof window !== 'undefined') {
+      return localStorage.getItem('portal_theme') === 'dark' ? 'dark' : 'light';
+    }
+    return 'light';
+  });
 
   useEffect(() => {
-    const saved = localStorage.getItem('portal_theme');
-    const initial = saved === 'dark' ? 'dark' : 'light';
-    setThemeState(initial);
-    applyTheme(initial);
-  }, []);
-
-  const applyTheme = (next) => {
-    const root = document.documentElement;
-    if (next === 'dark') {
-      root.classList.add('dark');
-      root.setAttribute('data-theme', 'dark');
-    } else {
-      root.classList.remove('dark');
-      root.setAttribute('data-theme', 'light');
-    }
-  };
+    applyThemeToDom(theme);
+  }, [theme]);
 
   const setTheme = (next) => {
     const valid = next === 'dark' ? 'dark' : 'light';
     setThemeState(valid);
     localStorage.setItem('portal_theme', valid);
-    applyTheme(valid);
+    applyThemeToDom(valid);
   };
 
   const toggleTheme = () => {

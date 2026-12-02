@@ -192,11 +192,6 @@ export default function AnimatedExplainer({ animationType = 'jvm-pipeline' }) {
   const [speedMs, setSpeedMs] = useState(2600);
 
   useEffect(() => {
-    setStep(0);
-    setIsPlaying(true);
-  }, [animationType]);
-
-  useEffect(() => {
     if (!isPlaying) return;
     const timer = setInterval(() => {
       setStep((prev) => (prev + 1) % scenes.length);

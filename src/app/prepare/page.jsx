@@ -96,7 +96,7 @@ export default function PreparePage() {
       />
 
       {/* MANDATORY CAMERA & MICROPHONE GATE IN PREPARE MODE */}
-      {(!permStatus.camGranted || !permStatus.micGranted || permStatus.audioSuspended || permStatus.micMuted) && (
+      {(!permStatus.camGranted || !permStatus.micGranted) && (
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4">
           <div className="max-w-md w-full bg-white dark:bg-[#121215] border-2 border-red-600 dark:border-yellow-400 rounded-2xl p-7 shadow-2xl text-center space-y-5">
             <div className="w-14 h-14 rounded-2xl bg-red-50 dark:bg-yellow-400/15 text-red-600 dark:text-yellow-400 border border-red-200 dark:border-yellow-400/30 flex items-center justify-center mx-auto">
@@ -172,32 +172,19 @@ export default function PreparePage() {
             )}
 
             <div className="flex flex-col gap-2">
-              {permStatus.camGranted && permStatus.micGranted && permStatus.audioSuspended && !permStatus.micMuted ? (
-                <button
-                  type="button"
-                  onClick={() => window.dispatchEvent(new Event('proctor-unlock-audio'))}
-                  className="w-full py-3.5 bg-red-600 hover:bg-red-700 text-white dark:bg-yellow-400 dark:hover:bg-yellow-300 dark:text-black rounded-xl font-bold text-sm shadow-md transition flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  <Mic className="w-4 h-4" />
-                  <span>Start Preparation &amp; Activate Mic</span>
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  disabled={permStatus.checking}
-                  onClick={() => setPermRetryCount((c) => c + 1)}
-                  className="w-full py-3.5 bg-red-600 hover:bg-red-700 text-white dark:bg-yellow-400 dark:hover:bg-yellow-300 dark:text-black rounded-xl font-bold text-sm shadow-md transition flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
-                >
-                  <RefreshCw className={`w-4 h-4 ${permStatus.checking ? 'animate-spin' : ''}`} />
-                  <span>
-                    {permStatus.checking
-                      ? 'Checking Permissions...'
-                      : permStatus.micMuted
-                      ? 'Re-Check Microphone'
-                      : 'Allow Camera & Microphone'}
-                  </span>
-                </button>
-              )}
+              <button
+                type="button"
+                disabled={permStatus.checking}
+                onClick={() => setPermRetryCount((c) => c + 1)}
+                className="w-full py-3.5 bg-red-600 hover:bg-red-700 text-white dark:bg-yellow-400 dark:hover:bg-yellow-300 dark:text-black rounded-xl font-bold text-sm shadow-md transition flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
+              >
+                <RefreshCw className={`w-4 h-4 ${permStatus.checking ? 'animate-spin' : ''}`} />
+                <span>
+                  {permStatus.checking
+                    ? 'Checking Permissions...'
+                    : 'Allow Camera & Microphone'}
+                </span>
+              </button>
               <Link
                 href="/"
                 className="text-xs text-stone-500 dark:text-zinc-400 hover:text-red-600 dark:hover:text-yellow-400 font-medium py-1"
@@ -325,7 +312,7 @@ export default function PreparePage() {
               <TopicDiagram topicId={currentTopic.id} />
 
               {/* Animated Visual Explainer */}
-              <AnimatedExplainer animationType={currentTopic.animationType} />
+              <AnimatedExplainer key={currentTopic.animationType} animationType={currentTopic.animationType} />
 
               {/* 1. Definition & Analogy */}
               {currentTopic.definition && (

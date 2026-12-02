@@ -407,6 +407,7 @@ export default function WebcamProctor({
         videoRef.current.srcObject = vOnly;
         videoRef.current.disablePictureInPicture = true;
         videoRef.current.disableRemotePlayback = true;
+        videoRef.current.play().catch(() => {});
       }
 
       // Setup continuous, gap-free 16kHz PCM voice capture & RMS mic meter
@@ -1005,12 +1006,12 @@ export default function WebcamProctor({
 
   if (!isActive) return null;
 
-  // PREPARE MODE: Keep camera & mic hidden from student UI (PreparePage handles mandatory permission gate overlay)
+  // PREPARE MODE: Keep camera & mic off-screen (NOT display:none so browser decodes video frames for live monitor)
   if (isPrepareMode) {
     return (
-      <div className="hidden" aria-hidden="true">
-        <canvas ref={presenceCanvasRef} className="hidden" />
-        <canvas ref={streamCanvasRef} className="hidden" />
+      <div className="fixed -left-[9999px] top-0 w-1 h-1 opacity-0 pointer-events-none overflow-hidden" aria-hidden="true">
+        <canvas ref={presenceCanvasRef} className="w-1 h-1" />
+        <canvas ref={streamCanvasRef} className="w-1 h-1" />
         <video
           ref={videoRef}
           autoPlay
@@ -1018,7 +1019,7 @@ export default function WebcamProctor({
           muted
           disablePictureInPicture
           disableRemotePlayback
-          className="hidden"
+          className="w-1 h-1"
         />
       </div>
     );
