@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getStore, saveStore } from '@/lib/store';
+import { supabaseAdmin } from '@/lib/supabase';
 import {
   listPersistedSubmissions,
   getPersistedSubmissionCount,
@@ -22,6 +23,7 @@ export async function GET(req) {
       {
         success: true,
         isAdmin,
+        supabaseConfigured: Boolean(supabaseAdmin),
         serverTimeMs: Date.now(),
         submissionCount,
         tests: store.tests,

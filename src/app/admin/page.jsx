@@ -1181,6 +1181,19 @@ export default function AdminPage() {
           </button>
         </div>
 
+        {/* Ephemeral storage warning when Supabase env vars are missing */}
+        {data.supabaseConfigured === false && (
+          <div className="mb-6 rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-sm text-rose-900">
+            <p className="font-bold">Warning: Supabase is not configured in this deployment environment</p>
+            <p className="mt-0.5 text-xs text-rose-800">
+              Submissions and result PDFs are currently saved only to the container&apos;s temporary filesystem and will be lost on restart/redeploy. Set{' '}
+              <code className="font-mono bg-rose-100 px-1 rounded">NEXT_PUBLIC_SUPABASE_URL</code>,{' '}
+              <code className="font-mono bg-rose-100 px-1 rounded">NEXT_PUBLIC_SUPABASE_ANON_KEY</code>, and{' '}
+              <code className="font-mono bg-rose-100 px-1 rounded">SUPABASE_SERVICE_ROLE_KEY</code> in your Render Environment settings.
+            </p>
+          </div>
+        )}
+
         {/* TAB 1: SUBMISSIONS & PROCTORING LOGS */}
         {activeTab === 'submissions' && (
           <div className="space-y-4">

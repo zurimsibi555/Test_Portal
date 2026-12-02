@@ -328,25 +328,55 @@ export function clearAllSubmissionPdfs() {
   }
 }
 
+let bucketChecked = false;
+
+async function ensurePdfBucket() {
+  if (!supabaseAdmin || bucketChecked) return;
+  try {
+    const { data: buckets, error } = await supabaseAdmin.storage.listBuckets();
+    if (!error && Array.isArray(buckets)) {
+      const exists = buckets.some((b) => b.name === PDF_BUCKET);
+      if (!exists) {
+        const { error: createErr } = await supabaseAdmin.storage.createBucket(PDF_BUCKET, {
+          public: false,
+        });
+        if (createErr && !String(createErr.message).toLowerCase().includes('already exists')) {
+          console.error('Supabase bucket creation failed:', createErr.message);
+          return;
+        }
+      }
+      bucketChecked = true;
+    }
+  } catch (err) {
+    console.error('Supabase bucket check failed:', err.message);
+  }
+}
+
 /**
  * Uploads a PDF buffer to Supabase Storage bucket `result-pdfs`.
  */
 export async function uploadPdfToSupabase(submissionId, buffer) {
-  if (!supabaseAdmin) return null;
-  const safeId = String(submissionId || '').replace(/[^a-zA-Z0-9_-]/g, '');
-  if (!safeId) return null;
-  const storagePath = `${safeId}.pdf`;
-  const { error } = await supabaseAdmin.storage
-    .from(PDF_BUCKET)
-    .upload(storagePath, buffer, {
-      contentType: 'application/pdf',
-      upsert: true,
-    });
-  if (error) {
-    console.error('Supabase PDF upload failed:', error.message);
+  if (!supabaseAdmin) {
+    console.warn('[PDF] Supabase is NOT configured (missing env vars). PDF saved only to ephemeral local disk.');
     return null;
   }
-  return storagePath;
+  const safeId = String(submissionId || '').replace(/[^a-zA-Z0-9_-]/g, '');
+  if (!safeId) return null;
+  await ensurePdfBucket();
+  const storagePath = `${safeId}.pdf`;
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    const { error } = await supabaseAdmin.storage
+      .from(PDF_BUCKET)
+      .upload(storagePath, buffer, {
+        contentType: 'application/pdf',
+        upsert: true,
+      });
+    if (!error) {
+      return storagePath;
+    }
+    console.error(`Supabase PDF upload failed (attempt ${attempt}/2):`, error.message);
+  }
+  return null;
 }
 
 /**

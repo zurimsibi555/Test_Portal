@@ -91,15 +91,19 @@ export async function savePersistedSubmission(submission) {
   saveStore(store);
 
   if (supabaseAdmin) {
-    try {
-      const { error } = await supabaseAdmin
-        .from('submissions')
-        .upsert(toDbRow(submission), { onConflict: 'id' });
-      if (error) {
-        console.error('Supabase submission upsert failed:', error.message);
+    const row = toDbRow(submission);
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      try {
+        const { error } = await supabaseAdmin
+          .from('submissions')
+          .upsert(row, { onConflict: 'id' });
+        if (!error) {
+          break;
+        }
+        console.error(`Supabase submission upsert failed (attempt ${attempt}/2):`, error.message);
+      } catch (err) {
+        console.error(`Supabase submission upsert error (attempt ${attempt}/2):`, err.message);
       }
-    } catch (err) {
-      console.error('Supabase submission upsert error:', err.message);
     }
   }
   return submission;
