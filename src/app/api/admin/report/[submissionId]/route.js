@@ -1,6 +1,10 @@
 import { NextResponse } from 'next/server';
-import { getStore, saveStore } from '@/lib/store';
-import { getSavedSubmissionPdf, saveSubmissionPdf } from '@/lib/pdfReport';
+import { getStore } from '@/lib/store';
+import { getPersistedSubmissionPdf, saveAndPersistSubmissionPdf } from '@/lib/pdfReport';
+import {
+  getPersistedSubmissionById,
+  updatePersistedSubmissionSentStatus,
+} from '@/lib/submissionStore';
 import { verifyAdmin } from '@/lib/adminAuth';
 
 export const dynamic = 'force-dynamic';
@@ -16,7 +20,7 @@ export async function GET(req, { params }) {
 
     const { submissionId } = await params;
     const store = getStore();
-    const submission = store.submissions.find((s) => s.id === submissionId);
+    const submission = await getPersistedSubmissionById(submissionId);
 
     if (!submission) {
       return NextResponse.json({ success: false, message: 'Submission not found' }, { status: 404 });
@@ -28,9 +32,9 @@ export async function GET(req, { params }) {
       testTitle: submission.testTitle || test?.title || submission.testId,
     };
 
-    let pdfBuffer = getSavedSubmissionPdf(submissionId);
+    let pdfBuffer = await getPersistedSubmissionPdf(submissionId);
     if (!pdfBuffer) {
-      const saved = saveSubmissionPdf(enrichedSubmission);
+      const saved = await saveAndPersistSubmissionPdf(enrichedSubmission);
       pdfBuffer = saved.buffer;
     }
 
@@ -59,16 +63,10 @@ export async function PATCH(req, { params }) {
     const { submissionId } = await params;
     const { sentToStudent } = await req.json();
 
-    const store = getStore();
-    const submission = store.submissions.find((s) => s.id === submissionId);
-
+    const submission = await updatePersistedSubmissionSentStatus(submissionId, sentToStudent);
     if (!submission) {
       return NextResponse.json({ success: false, message: 'Submission not found' }, { status: 404 });
     }
-
-    submission.sentToStudent = Boolean(sentToStudent);
-    submission.sentAt = submission.sentToStudent ? new Date().toISOString() : null;
-    saveStore(store);
 
     return NextResponse.json({ success: true, submission });
   } catch (error) {

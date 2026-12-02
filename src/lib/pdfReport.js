@@ -1,8 +1,10 @@
 import fs from 'fs';
 import path from 'path';
 import { jsPDF } from 'jspdf';
+import { supabaseAdmin } from '@/lib/supabase';
 
 const REPORTS_DIR = path.join(process.cwd(), 'data', 'reports');
+const PDF_BUCKET = 'result-pdfs';
 
 function ensureReportsDir() {
   if (!fs.existsSync(REPORTS_DIR)) {
@@ -324,4 +326,92 @@ export function clearAllSubmissionPdfs() {
       fs.unlinkSync(path.join(REPORTS_DIR, file));
     }
   }
+}
+
+/**
+ * Uploads a PDF buffer to Supabase Storage bucket `result-pdfs`.
+ */
+export async function uploadPdfToSupabase(submissionId, buffer) {
+  if (!supabaseAdmin) return null;
+  const safeId = String(submissionId || '').replace(/[^a-zA-Z0-9_-]/g, '');
+  if (!safeId) return null;
+  const storagePath = `${safeId}.pdf`;
+  const { error } = await supabaseAdmin.storage
+    .from(PDF_BUCKET)
+    .upload(storagePath, buffer, {
+      contentType: 'application/pdf',
+      upsert: true,
+    });
+  if (error) {
+    console.error('Supabase PDF upload failed:', error.message);
+    return null;
+  }
+  return storagePath;
+}
+
+/**
+ * Downloads a PDF buffer from Supabase Storage bucket `result-pdfs`.
+ */
+export async function downloadPdfFromSupabase(submissionId) {
+  if (!supabaseAdmin) return null;
+  const safeId = String(submissionId || '').replace(/[^a-zA-Z0-9_-]/g, '');
+  if (!safeId) return null;
+  const { data, error } = await supabaseAdmin.storage
+    .from(PDF_BUCKET)
+    .download(`${safeId}.pdf`);
+  if (error || !data) return null;
+  const arrayBuffer = await data.arrayBuffer();
+  return Buffer.from(arrayBuffer);
+}
+
+/**
+ * Deletes a single PDF from Supabase Storage bucket `result-pdfs`.
+ */
+export async function deletePdfFromSupabase(submissionId) {
+  if (!supabaseAdmin) return;
+  const safeId = String(submissionId || '').replace(/[^a-zA-Z0-9_-]/g, '');
+  if (!safeId) return;
+  const { error } = await supabaseAdmin.storage
+    .from(PDF_BUCKET)
+    .remove([`${safeId}.pdf`]);
+  if (error) {
+    console.error('Supabase PDF delete failed:', error.message);
+  }
+}
+
+/**
+ * Deletes all PDFs from Supabase Storage bucket `result-pdfs`.
+ */
+export async function clearAllPdfsFromSupabase() {
+  if (!supabaseAdmin) return;
+  try {
+    const { data: files, error } = await supabaseAdmin.storage
+      .from(PDF_BUCKET)
+      .list('', { limit: 1000 });
+    if (error || !files || files.length === 0) return;
+    const paths = files.map((f) => f.name).filter(Boolean);
+    if (paths.length > 0) {
+      await supabaseAdmin.storage.from(PDF_BUCKET).remove(paths);
+    }
+  } catch (err) {
+    console.error('Supabase clearAllPdfs failed:', err.message);
+  }
+}
+
+/**
+ * Generates PDF, caches locally, and uploads to Supabase Storage for permanent retention.
+ */
+export async function saveAndPersistSubmissionPdf(submission) {
+  const { fileName, filePath, buffer } = saveSubmissionPdf(submission);
+  const storagePath = await uploadPdfToSupabase(submission.id, buffer);
+  return { fileName, filePath, storagePath, buffer };
+}
+
+/**
+ * Retrieves PDF from Supabase Storage first (if configured), falling back to local disk.
+ */
+export async function getPersistedSubmissionPdf(submissionId) {
+  const remoteBuffer = await downloadPdfFromSupabase(submissionId);
+  if (remoteBuffer) return remoteBuffer;
+  return getSavedSubmissionPdf(submissionId);
 }

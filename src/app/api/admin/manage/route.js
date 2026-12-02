@@ -1,6 +1,11 @@
 import { NextResponse } from 'next/server';
 import { getStore, saveStore } from '@/lib/store';
-import { deleteSubmissionPdf, clearAllSubmissionPdfs } from '@/lib/pdfReport';
+import {
+  listPersistedSubmissions,
+  getPersistedSubmissionCount,
+  deletePersistedSubmission,
+  clearAllPersistedSubmissions,
+} from '@/lib/submissionStore';
 import { verifyAdmin } from '@/lib/adminAuth';
 
 export const dynamic = 'force-dynamic';
@@ -9,16 +14,20 @@ export async function GET(req) {
   try {
     const store = getStore();
     const isAdmin = verifyAdmin(req);
+    const submissions = isAdmin ? await listPersistedSubmissions() : [];
+    const submissionCount = isAdmin
+      ? submissions.length
+      : await getPersistedSubmissionCount();
     return NextResponse.json(
       {
         success: true,
         isAdmin,
         serverTimeMs: Date.now(),
-        submissionCount: Array.isArray(store.submissions) ? store.submissions.length : 0,
+        submissionCount,
         tests: store.tests,
         mcqQuestions: store.mcqQuestions,
         codingQuestions: store.codingQuestions,
-        submissions: isAdmin ? store.submissions : [],
+        submissions,
       },
       {
         headers: {
@@ -137,21 +146,15 @@ export async function DELETE(req) {
     const store = getStore();
 
     if (clearAll) {
-      store.submissions = [];
-      store.sessions = {};
-      saveStore(store);
-      clearAllSubmissionPdfs();
+      await clearAllPersistedSubmissions();
       return NextResponse.json({ success: true, message: 'All test reports and sessions cleared.' });
     }
 
     if (submissionId) {
-      const target = store.submissions.find((s) => s.id === submissionId);
-      if (!target) {
+      const deleted = await deletePersistedSubmission(submissionId);
+      if (!deleted) {
         return NextResponse.json({ success: false, message: 'Submission not found' }, { status: 404 });
       }
-      store.submissions = store.submissions.filter((s) => s.id !== submissionId);
-      saveStore(store);
-      deleteSubmissionPdf(submissionId);
       return NextResponse.json({ success: true, message: 'Report deleted successfully.' });
     }
 

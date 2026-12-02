@@ -7,7 +7,8 @@ import {
   addRtcAdminCandidate,
   closeRtcViewer,
 } from '@/lib/liveMonitor';
-import { saveSubmissionPdf } from '@/lib/pdfReport';
+import { saveAndPersistSubmissionPdf } from '@/lib/pdfReport';
+import { savePersistedSubmission } from '@/lib/submissionStore';
 import { gradeAttemptedAnswers } from '@/lib/gradeSubmission';
 import { verifyAdmin } from '@/lib/adminAuth';
 
@@ -122,14 +123,15 @@ export async function POST(req) {
         };
 
         try {
-          const { fileName } = saveSubmissionPdf(sub);
+          const { fileName, storagePath } = await saveAndPersistSubmissionPdf(sub);
           sub.pdfFileName = fileName;
+          sub.pdfStoragePath = storagePath;
           sub.pdfGeneratedAt = new Date().toISOString();
         } catch (err) {
           console.error('PDF generation failed on admin termination:', err);
         }
 
-        store.submissions.push(sub);
+        await savePersistedSubmission(sub);
         saveStore(store);
       }
 

@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import { getStore, saveStore } from '@/lib/store';
 import { gradeAttemptedAnswers } from '@/lib/gradeSubmission';
-import { saveSubmissionPdf } from '@/lib/pdfReport';
+import { saveAndPersistSubmissionPdf } from '@/lib/pdfReport';
+import { savePersistedSubmission } from '@/lib/submissionStore';
 
 export async function GET(req, { params }) {
   try {
@@ -115,15 +116,16 @@ export async function POST(req, { params }) {
       };
 
       try {
-        const { fileName } = saveSubmissionPdf(violationSub);
+        const { fileName, storagePath } = await saveAndPersistSubmissionPdf(violationSub);
         violationSub.pdfFileName = fileName;
+        violationSub.pdfStoragePath = storagePath;
         violationSub.pdfGeneratedAt = new Date().toISOString();
       } catch (pdfErr) {
         console.error('PDF generation failed for violation:', pdfErr);
       }
 
-      // Auto-save submission with violation flag + actual graded work
-      store.submissions.push(violationSub);
+      // Auto-save submission with violation flag + actual graded work (persisted to Supabase + local store)
+      await savePersistedSubmission(violationSub);
 
       saveStore(store);
       return NextResponse.json({ success: true, message: 'Violation recorded. Test auto-submitted with attempted answers.' });
@@ -170,14 +172,15 @@ export async function POST(req, { params }) {
       };
 
       try {
-        const { fileName } = saveSubmissionPdf(submission);
+        const { fileName, storagePath } = await saveAndPersistSubmissionPdf(submission);
         submission.pdfFileName = fileName;
+        submission.pdfStoragePath = storagePath;
         submission.pdfGeneratedAt = new Date().toISOString();
       } catch (pdfErr) {
         console.error('PDF generation failed:', pdfErr);
       }
 
-      store.submissions.push(submission);
+      await savePersistedSubmission(submission);
       saveStore(store);
 
       // Do NOT return scores or evaluation details to the student

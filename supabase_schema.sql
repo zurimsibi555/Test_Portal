@@ -56,21 +56,75 @@ CREATE TABLE IF NOT EXISTS test_sessions (
     created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now())
 );
 
--- 5. Submissions Table (Grading & Cheating Records)
+-- 5. Submissions Table (Persistent Grading, Results & PDF Report Records)
 CREATE TABLE IF NOT EXISTS submissions (
     id VARCHAR(64) PRIMARY KEY,
-    session_id VARCHAR(64) REFERENCES test_sessions(id) ON DELETE SET NULL,
-    test_id UUID REFERENCES tests(id) ON DELETE CASCADE,
+    session_id VARCHAR(64),
+    test_id TEXT NOT NULL,
+    test_title TEXT,
     student_name VARCHAR(255) NOT NULL,
     roll_no VARCHAR(100) NOT NULL,
-    mcq_score INT DEFAULT 0,
-    code_score INT DEFAULT 0,
-    total_score INT DEFAULT 0,
+    mcq_score DOUBLE PRECISION DEFAULT 0,
+    mcq_max_score DOUBLE PRECISION DEFAULT 0,
+    code_score DOUBLE PRECISION DEFAULT 0,
+    code_max_score DOUBLE PRECISION DEFAULT 0,
+    total_score DOUBLE PRECISION DEFAULT 0,
+    total_max_score DOUBLE PRECISION DEFAULT 0,
+    mcq_attempted_count INT DEFAULT 0,
+    total_mcqs INT DEFAULT 0,
+    coding_attempted_count INT DEFAULT 0,
+    total_codings INT DEFAULT 0,
     webcam_warnings INT DEFAULT 0,
     violated BOOLEAN DEFAULT false,
     violation_reason TEXT,
+    status TEXT DEFAULT 'COMPLETED',
+    mcq_details JSONB DEFAULT '[]'::jsonb,
+    coding_details JSONB DEFAULT '[]'::jsonb,
+    sent_to_student BOOLEAN DEFAULT false,
+    sent_at TIMESTAMP WITH TIME ZONE,
+    pdf_file_name TEXT,
+    pdf_storage_path TEXT,
+    pdf_generated_at TIMESTAMP WITH TIME ZONE,
     submitted_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now())
 );
+
+-- Upgrade existing submissions table safely if it was created with an older schema
+ALTER TABLE submissions DROP CONSTRAINT IF EXISTS submissions_session_id_fkey;
+ALTER TABLE submissions DROP CONSTRAINT IF EXISTS submissions_test_id_fkey;
+ALTER TABLE submissions ALTER COLUMN test_id TYPE TEXT USING test_id::text;
+ALTER TABLE submissions ALTER COLUMN mcq_score TYPE DOUBLE PRECISION USING mcq_score::double precision;
+ALTER TABLE submissions ALTER COLUMN code_score TYPE DOUBLE PRECISION USING code_score::double precision;
+ALTER TABLE submissions ALTER COLUMN total_score TYPE DOUBLE PRECISION USING total_score::double precision;
+
+ALTER TABLE submissions ADD COLUMN IF NOT EXISTS test_title TEXT;
+ALTER TABLE submissions ADD COLUMN IF NOT EXISTS mcq_max_score DOUBLE PRECISION DEFAULT 0;
+ALTER TABLE submissions ADD COLUMN IF NOT EXISTS code_max_score DOUBLE PRECISION DEFAULT 0;
+ALTER TABLE submissions ADD COLUMN IF NOT EXISTS total_max_score DOUBLE PRECISION DEFAULT 0;
+ALTER TABLE submissions ADD COLUMN IF NOT EXISTS mcq_attempted_count INT DEFAULT 0;
+ALTER TABLE submissions ADD COLUMN IF NOT EXISTS total_mcqs INT DEFAULT 0;
+ALTER TABLE submissions ADD COLUMN IF NOT EXISTS coding_attempted_count INT DEFAULT 0;
+ALTER TABLE submissions ADD COLUMN IF NOT EXISTS total_codings INT DEFAULT 0;
+ALTER TABLE submissions ADD COLUMN IF NOT EXISTS status TEXT DEFAULT 'COMPLETED';
+ALTER TABLE submissions ADD COLUMN IF NOT EXISTS mcq_details JSONB DEFAULT '[]'::jsonb;
+ALTER TABLE submissions ADD COLUMN IF NOT EXISTS coding_details JSONB DEFAULT '[]'::jsonb;
+ALTER TABLE submissions ADD COLUMN IF NOT EXISTS sent_to_student BOOLEAN DEFAULT false;
+ALTER TABLE submissions ADD COLUMN IF NOT EXISTS sent_at TIMESTAMP WITH TIME ZONE;
+ALTER TABLE submissions ADD COLUMN IF NOT EXISTS pdf_file_name TEXT;
+ALTER TABLE submissions ADD COLUMN IF NOT EXISTS pdf_storage_path TEXT;
+ALTER TABLE submissions ADD COLUMN IF NOT EXISTS pdf_generated_at TIMESTAMP WITH TIME ZONE;
+
+CREATE INDEX IF NOT EXISTS idx_submissions_test_roll ON submissions (test_id, lower(roll_no));
+CREATE INDEX IF NOT EXISTS idx_submissions_submitted_at ON submissions (submitted_at DESC);
+
+-- Ensure service_role has full access to submissions table
+GRANT USAGE ON SCHEMA public TO service_role;
+GRANT ALL PRIVILEGES ON TABLE public.submissions TO service_role;
+ALTER TABLE public.submissions DISABLE ROW LEVEL SECURITY;
+
+-- 6. Private Storage Bucket for Permanent Result PDFs (kept until admin deletes)
+INSERT INTO storage.buckets (id, name, public)
+VALUES ('result-pdfs', 'result-pdfs', false)
+ON CONFLICT (id) DO NOTHING;
 
 -- Seed Java Foundation Test
 INSERT INTO tests (id, title, description, duration_minutes, is_active)

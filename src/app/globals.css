@@ -1,19 +1,57 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
-  --background: #FAF8F5;
-  --foreground: #1C1917;
+  --bg-page: #FAF8F5;
+  --bg-card: #FFFFFF;
+  --bg-subtle: #F2EDE4;
+  --bg-header: rgba(255, 255, 255, 0.96);
+  --text-main: #141210;
+  --text-muted: #57534E;
+  --border-hairline: #D4CEC3;
+  --accent: #DC2626;
+  --accent-hover: #B91C1C;
+  --accent-fg: #FFFFFF;
+  --accent-soft: #FEF2F2;
+  --accent-border: #FCA5A5;
+}
+
+.dark {
+  --bg-page: #09090B;
+  --bg-card: #121215;
+  --bg-subtle: #18181D;
+  --bg-header: rgba(12, 12, 15, 0.92);
+  --text-main: #FAFAFA;
+  --text-muted: #A1A1AA;
+  --border-hairline: #27272F;
+  --accent: #FACC15;
+  --accent-hover: #EAB308;
+  --accent-fg: #09090B;
+  --accent-soft: rgba(250, 204, 21, 0.12);
+  --accent-border: rgba(250, 204, 21, 0.35);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  --color-background: var(--bg-page);
+  --color-foreground: var(--text-main);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
 body {
-  background-color: #FAF8F5;
-  color: #1C1917;
+  background-color: var(--bg-page);
+  color: var(--text-main);
   font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.bg-dot-grid {
+  background-image: radial-gradient(rgba(20, 18, 16, 0.08) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+.dark .bg-dot-grid {
+  background-image: radial-gradient(rgba(250, 250, 250, 0.07) 1px, transparent 1px);
+  background-size: 22px 22px;
 }

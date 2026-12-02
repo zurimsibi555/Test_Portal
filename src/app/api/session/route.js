@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getStore, saveStore } from '@/lib/store';
 import { getExamScheduleStatus } from '@/lib/examSchedule';
+import { hasStudentSubmitted } from '@/lib/submissionStore';
 import crypto from 'crypto';
 
 export async function POST(req) {
@@ -52,10 +53,7 @@ export async function POST(req) {
     }
 
     // Prevent duplicate attempts by the same roll number on this test
-    const normalizedRoll = rollNo.trim().toLowerCase();
-    const alreadySubmitted = store.submissions.some(
-      (s) => s.testId === testId && String(s.rollNo || '').trim().toLowerCase() === normalizedRoll
-    );
+    const alreadySubmitted = await hasStudentSubmitted(testId, rollNo);
     if (alreadySubmitted) {
       return NextResponse.json(
         {

@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { ShieldCheck, PlusCircle, CheckCircle2, AlertTriangle, Code, HelpCircle, FileText, Lock, RefreshCw, LogOut, Camera, Download, MailCheck, Video, Mic, MicOff, Volume2, VolumeX, Ban, CalendarClock, Trash2 } from 'lucide-react';
 import Link from 'next/link';
+import ThemeToggle from '@/components/ThemeToggle';
 import AddCodingQuestion from '@/components/admin/AddCodingQuestion';
 import AddMcqQuestion from '@/components/admin/AddMcqQuestion';
 import { base64ToFloat32 } from '@/lib/audioPcm';
@@ -1062,38 +1063,39 @@ export default function AdminPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#FAF8F5] text-stone-800 flex flex-col">
+    <div className="min-h-screen bg-[#FAF8F5] dark:bg-[#09090B] text-[#141210] dark:text-[#FAFAFA] flex flex-col transition-colors">
       {/* Top Header */}
-      <header className="border-b border-stone-200 bg-white/95 backdrop-blur sticky top-0 z-20 shadow-xs">
-        <div className="max-w-7xl mx-auto px-4 py-3.5 flex items-center justify-between">
+      <header className="border-b border-[#D4CEC3] dark:border-zinc-800 bg-white/95 dark:bg-[#0C0C0F]/95 backdrop-blur sticky top-0 z-20 shadow-xs">
+        <div className="max-w-7xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-emerald-700 flex items-center justify-center text-white font-bold shadow-xs">
+            <div className="w-9 h-9 rounded-lg bg-red-600 dark:bg-yellow-400 flex items-center justify-center text-white dark:text-black font-bold shadow-xs">
               <ShieldCheck className="w-5 h-5" />
             </div>
             <div>
-              <h1 className="font-bold text-base text-stone-900">Teacher Control Center</h1>
-              <p className="text-xs text-stone-500">PDF Evaluation Reports, Question Setup & Proctoring</p>
+              <h1 className="font-bold text-base text-[#141210] dark:text-white">Teacher Control Center</h1>
+              <p className="text-xs text-stone-500 dark:text-zinc-400">PDF Evaluation Reports, Question Setup & Proctoring</p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5">
+            <ThemeToggle compact />
             <button
               onClick={fetchData}
               disabled={loading}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-stone-700 bg-[#FAF8F5] hover:bg-stone-100 border border-stone-200 rounded-lg transition"
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-stone-700 dark:text-zinc-200 bg-[#FAF8F5] dark:bg-zinc-900 hover:bg-stone-100 dark:hover:bg-zinc-800 border border-[#D4CEC3] dark:border-zinc-700 rounded-lg transition"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
               Refresh
             </button>
             <Link
               href="/"
-              className="px-3 py-1.5 text-xs font-medium text-stone-600 hover:text-stone-900 border border-stone-200 rounded-lg transition"
+              className="px-3 py-1.5 text-xs font-medium text-stone-600 dark:text-zinc-300 hover:text-stone-900 dark:hover:text-white border border-[#D4CEC3] dark:border-zinc-700 rounded-lg transition"
             >
               Student View
             </Link>
             <button
               onClick={handleLogout}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg transition"
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/40 hover:bg-red-100 dark:hover:bg-red-900/40 border border-red-200 dark:border-red-500/30 rounded-lg transition"
             >
               <LogOut className="w-3.5 h-3.5" />
               Sign Out

@@ -7,7 +7,7 @@
       "durationMinutes": 90,
       "isActive": true,
       "createdAt": "2026-11-25T09:12:44.388Z",
-      "scheduledStartTime": "2026-11-28T22:00:00+05:30",
+      "scheduledStartTime": "2026-12-04T00:45:00+05:30",
       "entryWindowMinutes": 30,
       "alwaysOpen": false
     }
