@@ -243,13 +243,19 @@ export default function WebcamProctor({
       }
     };
 
+    const isMobile =
+      typeof navigator !== 'undefined' &&
+      /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+
     const resumeAudioOnGesture = () => {
       if (captureCtx && captureCtx.state === 'suspended') {
         captureCtx.resume().then(syncAudioState).catch(() => {});
+      } else if (captureCtx) {
+        syncAudioState();
       }
     };
 
-    const gestureEvents = ['pointerdown', 'pointerup', 'mousedown', 'touchstart', 'keydown', 'click'];
+    const gestureEvents = ['pointerdown', 'pointerup', 'mousedown', 'touchstart', 'keydown', 'click', 'proctor-unlock-audio'];
     gestureEvents.forEach((evt) =>
       window.addEventListener(evt, resumeAudioOnGesture, { capture: true, passive: true })
     );
@@ -354,7 +360,7 @@ export default function WebcamProctor({
 
       const syncMuteState = () => {
         if (cancelled) return;
-        const isMutedNow = Boolean(audioTrack.muted);
+        const isMutedNow = isMobile ? false : Boolean(audioTrack.muted);
         if (micMutedRef.current !== isMutedNow) {
           notifyPerms(
             camGrantedRef.current,
@@ -374,7 +380,7 @@ export default function WebcamProctor({
         try {
           camPermHandle = await navigator.permissions.query({ name: 'camera' });
           camPermHandle.onchange = () => {
-            if (camPermHandle.state !== 'granted') {
+            if (camPermHandle.state === 'denied') {
               handleTrackRevoked('Camera permission was revoked. Please allow Camera & Mic.');
             }
           };
@@ -382,7 +388,7 @@ export default function WebcamProctor({
         try {
           micPermHandle = await navigator.permissions.query({ name: 'microphone' });
           micPermHandle.onchange = () => {
-            if (micPermHandle.state !== 'granted') {
+            if (micPermHandle.state === 'denied') {
               handleTrackRevoked('Microphone permission was revoked. Please allow Camera & Mic.');
             }
           };
@@ -390,7 +396,7 @@ export default function WebcamProctor({
       }
 
       const initialAudioSusp = Boolean(captureCtx && captureCtx.state !== 'running');
-      const initialMicMuted = Boolean(audioTrack.muted);
+      const initialMicMuted = isMobile ? false : Boolean(audioTrack.muted);
       streamRef.current = localStream;
       setStream(localStream);
       notifyPerms(true, true, false, '', initialAudioSusp, initialMicMuted);
@@ -611,7 +617,10 @@ export default function WebcamProctor({
         aTrack.enabled = true;
       }
 
-      const mutedNow = Boolean(aTrack.muted);
+      const isMobileCheck =
+        typeof navigator !== 'undefined' &&
+        /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+      const mutedNow = isMobileCheck ? false : Boolean(aTrack.muted);
       if (micMutedRef.current !== mutedNow) {
         notifyPerms(true, true, false, '', audioSuspendedRef.current, mutedNow);
       }

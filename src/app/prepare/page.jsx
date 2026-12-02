@@ -175,7 +175,7 @@ export default function PreparePage() {
               {permStatus.camGranted && permStatus.micGranted && permStatus.audioSuspended && !permStatus.micMuted ? (
                 <button
                   type="button"
-                  onClick={() => setPermRetryCount((c) => c + 1)}
+                  onClick={() => window.dispatchEvent(new Event('proctor-unlock-audio'))}
                   className="w-full py-3.5 bg-red-600 hover:bg-red-700 text-white dark:bg-yellow-400 dark:hover:bg-yellow-300 dark:text-black rounded-xl font-bold text-sm shadow-md transition flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <Mic className="w-4 h-4" />
