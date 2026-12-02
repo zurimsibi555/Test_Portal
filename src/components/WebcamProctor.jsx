@@ -307,7 +307,9 @@ export default function WebcamProctor({
         const msg =
           err?.name === 'NotAllowedError' || err?.name === 'PermissionDeniedError'
             ? 'Camera & Microphone permissions are mandatory. Please allow both in your browser settings.'
-            : 'Camera or Microphone not detected/accessible. Both devices are required.';
+            : err?.name === 'NotReadableError'
+            ? 'Camera or Microphone is currently in use by another app or tab. Close other apps and click Re-Verify.'
+            : err?.message || 'Camera or Microphone not detected/accessible. Both devices are required.';
         notifyPerms(false, false, false, msg, false);
         return;
       }
@@ -1232,8 +1234,15 @@ export default function WebcamProctor({
             <button
               type="button"
               disabled={checkingPerms}
-              onClick={() => setInternalRetry((n) => n + 1)}
-              className="w-full py-3.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl font-bold text-sm shadow-md transition flex items-center justify-center gap-2 disabled:opacity-60"
+              onClick={() => {
+                try {
+                  if (captureCtxRef.current && captureCtxRef.current.state === 'suspended') {
+                    captureCtxRef.current.resume().catch(() => {});
+                  }
+                } catch {}
+                setInternalRetry((n) => n + 1);
+              }}
+              className="w-full py-3.5 bg-red-600 hover:bg-red-700 text-white dark:bg-yellow-400 dark:hover:bg-yellow-300 dark:text-black rounded-xl font-bold text-sm shadow-md transition flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
             >
               <RefreshCw className={`w-4 h-4 ${checkingPerms ? 'animate-spin' : ''}`} />
               <span>{checkingPerms ? 'Verifying Permissions...' : 'Allow & Re-Verify Camera & Mic'}</span>

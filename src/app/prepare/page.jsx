@@ -1,8 +1,7 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useRef } from 'react';
 import Link from 'next/link';
-import { isBraveBrowser } from '@/lib/mediaHelpers';
 import {
   BookOpen,
   ArrowLeft,
@@ -17,35 +16,16 @@ import {
   Lightbulb,
   AlertCircle,
   Footprints,
-  Camera,
-  Mic,
-  RefreshCw,
-  ShieldAlert,
 } from 'lucide-react';
 import CodeEditor from '@/components/CodeEditor';
 import ThemeToggle from '@/components/ThemeToggle';
 import TopicDiagram from '@/components/prepare/TopicDiagram';
-import WebcamProctor from '@/components/WebcamProctor';
 import AnimatedExplainer from '@/components/prepare/AnimatedExplainer';
 import McqPracticePanel from '@/components/prepare/McqPracticePanel';
 import { PREPARE_TOPICS } from '@/data/prepareTopics';
 
 export default function PreparePage() {
   const practiceCounterRef = useRef(0);
-  const [permStatus, setPermStatus] = useState({
-    camGranted: false,
-    micGranted: false,
-    checking: true,
-    error: '',
-    audioSuspended: false,
-    micMuted: false,
-  });
-  const [permRetryCount, setPermRetryCount] = useState(0);
-  const [isBrave, setIsBrave] = useState(false);
-
-  useEffect(() => {
-    isBraveBrowser().then(setIsBrave).catch(() => {});
-  }, []);
   const [activeTabId, setActiveTabId] = useState(PREPARE_TOPICS[0].id); // topic.id | 'mcq-practice'
   const [compilerOpen, setCompilerOpen] = useState(false);
   const [compilerQuestion, setCompilerQuestion] = useState({
@@ -84,129 +64,6 @@ export default function PreparePage() {
 
   return (
     <div className="min-h-screen bg-[#FAF8F5] bg-dot-grid text-[#141210] dark:bg-[#09090B] dark:text-[#FAFAFA] flex flex-col transition-colors">
-      {/* Hidden Camera & Microphone Proctor in PREPARE mode */}
-      <WebcamProctor
-        isActive={true}
-        mode="PREPARE"
-        studentName="Practice Student"
-        rollNo="PREPARE-MODE"
-        testId="prepare-sandbox"
-        retryTrigger={permRetryCount}
-        onPermissionStatus={setPermStatus}
-      />
-
-      {/* MANDATORY CAMERA & MICROPHONE GATE IN PREPARE MODE (also ensures AudioContext is unlocked by user click) */}
-      {(!permStatus.camGranted || !permStatus.micGranted || permStatus.audioSuspended || permStatus.micMuted) && (
-        <div className="fixed inset-0 z-50 bg-stone-900/80 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="max-w-md w-full bg-white border-2 border-emerald-700 rounded-3xl p-7 shadow-2xl text-center space-y-5">
-            <div className="w-16 h-16 rounded-2xl bg-amber-50 text-amber-700 border border-amber-200 flex items-center justify-center mx-auto">
-              <ShieldAlert className="w-9 h-9" />
-            </div>
-
-            <div className="space-y-2">
-              <span className="inline-block px-3 py-1 rounded-full bg-rose-100 text-rose-800 text-[11px] font-black uppercase tracking-wider">
-                Mandatory Proctoring Access
-              </span>
-              <h2 className="text-xl font-black text-stone-900">
-                {permStatus.camGranted && permStatus.micGranted && permStatus.micMuted
-                  ? 'Microphone Is Muted on Device'
-                  : permStatus.camGranted && permStatus.micGranted && permStatus.audioSuspended
-                  ? 'Activate Live Microphone & Start'
-                  : 'Camera & Microphone Required'}
-              </h2>
-              <p className="text-xs text-stone-600 leading-relaxed">
-                {permStatus.checking
-                  ? 'Requesting Camera & Microphone permissions. Please click "Allow" in the browser popup...'
-                  : permStatus.camGranted && permStatus.micGranted && permStatus.micMuted
-                  ? 'Your microphone is muted at the OS/browser level (common in Brave Shields, muted laptop mic key Fn+F4, or Bluetooth headset). Switch to Google Chrome and unmute your microphone.'
-                  : permStatus.camGranted && permStatus.micGranted && permStatus.audioSuspended
-                  ? 'Camera & Microphone permissions are granted! Click the button below once to activate live audio monitoring and enter Preparation Mode.'
-                  : permStatus.error ||
-                    'You must grant both Camera and Microphone permissions to access Preparation Mode.'}
-              </p>
-              {isBrave && (
-                <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-[11px] text-rose-800 font-medium text-left">
-                  <strong>Brave Browser Detected:</strong> Brave Shields can mute microphone audio. Please open this portal in <strong>Google Chrome</strong>.
-                </div>
-              )}
-            </div>
-
-            <div className="grid grid-cols-2 gap-2.5 text-xs">
-              <div
-                className={`p-3 rounded-xl border flex items-center justify-center gap-2 font-bold ${
-                  permStatus.camGranted
-                    ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                    : 'bg-rose-50 border-rose-200 text-rose-800'
-                }`}
-              >
-                <Camera className="w-4 h-4" />
-                <span>{permStatus.camGranted ? 'Camera Allowed' : 'Camera Required'}</span>
-              </div>
-              <div
-                className={`p-3 rounded-xl border flex items-center justify-center gap-2 font-bold ${
-                  permStatus.micGranted && !permStatus.micMuted
-                    ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                    : 'bg-rose-50 border-rose-200 text-rose-800'
-                }`}
-              >
-                <Mic className="w-4 h-4" />
-                <span>
-                  {!permStatus.micGranted
-                    ? 'Mic Required'
-                    : permStatus.micMuted
-                    ? 'Mic Muted'
-                    : 'Mic Allowed'}
-                </span>
-              </div>
-            </div>
-
-            {(!permStatus.camGranted || !permStatus.micGranted) && (
-              <div className="p-3.5 rounded-2xl bg-[#FAF8F5] border border-stone-200 text-[11px] text-stone-600 text-left space-y-1">
-                <div className="font-bold text-stone-800">If you clicked Block/Deny earlier:</div>
-                <p>
-                  Click the <strong>Lock / Camera icon</strong> next to the website URL, change{' '}
-                  <strong>Camera</strong> &amp; <strong>Microphone</strong> to <strong>Allow</strong>,
-                  then click the button below.
-                </p>
-              </div>
-            )}
-
-            <div className="flex flex-col gap-2">
-              {permStatus.camGranted && permStatus.micGranted && permStatus.audioSuspended && !permStatus.micMuted ? (
-                <button
-                  type="button"
-                  className="w-full py-3.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl font-bold text-sm shadow-md transition flex items-center justify-center gap-2"
-                >
-                  <Mic className="w-4 h-4" />
-                  <span>Start Preparation &amp; Activate Mic</span>
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  disabled={permStatus.checking}
-                  onClick={() => setPermRetryCount((c) => c + 1)}
-                  className="w-full py-3.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl font-bold text-sm shadow-md transition flex items-center justify-center gap-2 disabled:opacity-60"
-                >
-                  <RefreshCw className={`w-4 h-4 ${permStatus.checking ? 'animate-spin' : ''}`} />
-                  <span>
-                    {permStatus.checking
-                      ? 'Checking Permissions...'
-                      : permStatus.micMuted
-                      ? 'Re-Check Microphone'
-                      : 'Allow Camera & Microphone'}
-                  </span>
-                </button>
-              )}
-              <Link
-                href="/"
-                className="text-xs text-stone-500 hover:text-emerald-700 font-medium py-1"
-              >
-                &larr; Back to Exam Portal
-              </Link>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Clean Top Header */}
       <header className="border-b border-[#D4CEC3] dark:border-zinc-800 bg-white dark:bg-[#0C0C0F] px-4 py-3 sticky top-0 z-20 shadow-xs">
@@ -243,11 +100,9 @@ export default function PreparePage() {
               <span>Open Java Compiler</span>
             </button>
 
-            <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FAF8F5] text-stone-600 border border-stone-200 text-[11px] font-medium">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-700" />
-              <span>
-                {permStatus.camGranted && permStatus.micGranted ? 'Cam & Mic Active' : 'Permission Required'}
-              </span>
+            <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#F5F1EA] dark:bg-zinc-900 text-[#141210] dark:text-zinc-200 border border-[#D4CEC3] dark:border-zinc-700 text-[11px] font-medium">
+              <ShieldCheck className="w-3.5 h-3.5 text-red-600 dark:text-yellow-400" />
+              <span>Practice Sandbox</span>
             </span>
           </div>
         </div>

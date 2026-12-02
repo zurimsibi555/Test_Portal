@@ -80,14 +80,20 @@ function MobileSessionContent() {
   useEffect(() => {
     if (!isPaired || violated || submitted) return;
 
+    let hiddenTimer = null;
+
     const handleVisibilityChange = () => {
       if (document.hidden) {
-        triggerViolation('Mobile browser minimized or student switched application');
+        // Brief 600ms grace check so transient OS dialogs/notifications don't false-trigger
+        hiddenTimer = setTimeout(() => {
+          if (document.hidden) {
+            triggerViolation('Mobile browser minimized or student switched application');
+          }
+        }, 600);
+      } else if (hiddenTimer) {
+        clearTimeout(hiddenTimer);
+        hiddenTimer = null;
       }
-    };
-
-    const handleWindowBlur = () => {
-      triggerViolation('Mobile screen focus lost (App switcher or split screen opened)');
     };
 
     const handlePageHide = () => {
@@ -95,12 +101,11 @@ function MobileSessionContent() {
     };
 
     document.addEventListener('visibilitychange', handleVisibilityChange);
-    window.addEventListener('blur', handleWindowBlur);
     window.addEventListener('pagehide', handlePageHide);
 
     return () => {
+      if (hiddenTimer) clearTimeout(hiddenTimer);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
-      window.removeEventListener('blur', handleWindowBlur);
       window.removeEventListener('pagehide', handlePageHide);
     };
   }, [isPaired, violated, submitted, triggerViolation]);
