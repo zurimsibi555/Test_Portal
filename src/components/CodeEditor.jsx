@@ -50,10 +50,24 @@ function parseJavaDiagnostic(rawError) {
     hint = 'Hint: You tried to use an object or String variable that is null.';
   } else if (text.includes('cannot find symbol')) {
     hint = 'Hint: Variable, method, or class name is misspelled or not declared yet (or missing import).';
+  } else if (text.includes("';' expected")) {
+    hint = "Hint: Either a semicolon ';' is missing at the end of the statement, or '=' is missing in a variable assignment (e.g. int x = 5;).";
   }
 
   return { headline, lineNumber, hint, text };
 }
+
+const MONACO_EDITOR_OPTIONS = {
+  fontSize: 14,
+  minimap: { enabled: false },
+  scrollBeyondLastLine: false,
+  automaticLayout: true,
+  tabSize: 4,
+  fontFamily: "'Fira Code', 'Consolas', 'Courier New', monospace",
+  formatOnPaste: true,
+  lineNumbers: 'on',
+  renderLineHighlight: 'all',
+};
 
 export default function CodeEditor({
   question,
@@ -65,7 +79,9 @@ export default function CodeEditor({
   onSubmitAndNext,
   onSkip,
 }) {
-  const [code, setCode] = useState(initialCode || question.starterCode || '');
+  const initialSource = initialCode || question.starterCode || '';
+  const codeRef = useRef(initialSource);
+  const editorRef = useRef(null);
   const [customInput, setCustomInput] = useState(question.sampleInput || '');
   const [output, setOutput] = useState('');
   const [errorOutput, setErrorOutput] = useState('');
@@ -79,15 +95,21 @@ export default function CodeEditor({
   const [consoleExpanded, setConsoleExpanded] = useState(false);
   const consoleSectionRef = useRef(null);
 
+  const getLatestCode = () => editorRef.current?.getValue() ?? codeRef.current;
+
   const scrollConsoleIntoView = () => {
     requestAnimationFrame(() => {
       consoleSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
     });
   };
 
+  const handleEditorMount = (editor) => {
+    editorRef.current = editor;
+  };
+
   const handleEditorChange = (value) => {
     const val = value || '';
-    setCode(val);
+    codeRef.current = val;
     if (evaluationResults) {
       setEvaluationResults(null);
       if (onEvaluationComplete) onEvaluationComplete(question.id, null);
@@ -97,8 +119,12 @@ export default function CodeEditor({
 
   const handleReset = () => {
     if (confirm('Reset code to starter template? Your current edits will be lost.')) {
-      setCode(question.starterCode);
-      if (onCodeChange) onCodeChange(question.starterCode);
+      const starter = question.starterCode || '';
+      codeRef.current = starter;
+      if (editorRef.current) {
+        editorRef.current.setValue(starter);
+      }
+      if (onCodeChange) onCodeChange(starter);
       setOutput('');
       setErrorOutput('');
       setEvaluationResults(null);
@@ -108,6 +134,7 @@ export default function CodeEditor({
 
   // Run code against custom input
   const handleRun = async () => {
+    const currentCode = getLatestCode();
     setIsRunning(true);
     setOutput('');
     setErrorOutput('');
@@ -117,7 +144,7 @@ export default function CodeEditor({
       const res = await fetch('/api/compiler/java', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code, stdin: customInput }),
+        body: JSON.stringify({ code: currentCode, stdin: customInput }),
       });
 
       const data = await res.json();
@@ -138,6 +165,7 @@ export default function CodeEditor({
 
   // Run code against all hidden & sample test cases
   const handleEvaluate = async () => {
+    const currentCode = getLatestCode();
     setIsEvaluating(true);
     setActiveConsoleTab('tests');
     setErrorOutput('');
@@ -148,7 +176,7 @@ export default function CodeEditor({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           questionId: question.id,
-          studentCode: code,
+          studentCode: currentCode,
         }),
       });
 
@@ -184,7 +212,7 @@ export default function CodeEditor({
         evalResult = await handleEvaluate();
       }
       if (onSubmitAndNext) {
-        onSubmitAndNext(question.id, code, evalResult);
+        onSubmitAndNext(question.id, getLatestCode(), evalResult);
       }
     } finally {
       setIsSubmitting(false);
@@ -278,19 +306,10 @@ export default function CodeEditor({
           height="100%"
           language="java"
           theme="vs"
-          value={code}
+          defaultValue={initialSource}
+          onMount={handleEditorMount}
           onChange={handleEditorChange}
-          options={{
-            fontSize: 14,
-            minimap: { enabled: false },
-            scrollBeyondLastLine: false,
-            automaticLayout: true,
-            tabSize: 4,
-            fontFamily: "'Fira Code', 'Consolas', 'Courier New', monospace",
-            formatOnPaste: true,
-            lineNumbers: 'on',
-            renderLineHighlight: 'all',
-          }}
+          options={MONACO_EDITOR_OPTIONS}
         />
       </div>
 
