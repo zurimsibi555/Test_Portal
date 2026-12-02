@@ -62,7 +62,7 @@ export default function Home() {
                   durationMinutes: 90,
                   scheduledStartTime: '2026-12-04T00:45:00+05:30',
                   entryWindowMinutes: 30,
-                  alwaysOpen: false,
+                  alwaysOpen: true,
                 },
               ];
         setTests(loadedTests);
@@ -91,7 +91,7 @@ export default function Home() {
     durationMinutes: 90,
     scheduledStartTime: '2026-12-04T00:45:00+05:30',
     entryWindowMinutes: 30,
-    alwaysOpen: false,
+    alwaysOpen: true,
   };
 
   const schedule = getExamScheduleStatus(primaryTest, nowMs);
