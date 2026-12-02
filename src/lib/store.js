@@ -14,7 +14,7 @@ const initialData = {
       durationMinutes: 90,
       scheduledStartTime: "2026-12-04T00:45:00+05:30",
       entryWindowMinutes: 30,
-      alwaysOpen: true,
+      alwaysOpen: false,
       isActive: true,
       createdAt: "2026-11-25T09:12:44.388Z"
     }
